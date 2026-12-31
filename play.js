@@ -71,9 +71,9 @@ function winner(){const to=monday(today()),from=addD(to,-7),sum={};
 
 function hero(){if(!SESSION||S.who!=SESSION.name)return"";if(stale(PL))loadPlay();
   const mine=myScores();
-  const btn=g=>{const done=doneToday(g),st=state(g),G=GAMES[g];
-    return done?`<button data-open="${g}">✓ ${G.title}: ${done.correct} of ${G.n}</button>`:`<button class="go big" data-open="${g}">${st.picks.length?"Continue":"Play"} ${G.title.toLowerCase()} · ${G.n}</button>`};
-  return winner()+`<div class="card hero"><h2>Today's challenge</h2><div class="stats"><span><b>🔥 ${PL.rows?streak(staffEmail(SESSION.name)):"–"}</b><small>day streak</small></span><span><b>${PL.rows?total(mine):"–"}</b><small>points</small></span></div><div class="games">${btn("quiz")}${btn("trio")}</div>${goalBar()}</div>`}
+  const btn=g=>{const done=doneToday(g),G=GAMES[g];
+    return `<button class="${done?"":"go"}" data-open="${g}">${done?`✓ ${done.correct} of ${G.n}`:`${g=="quiz"?"Menu quiz":"Daily three"} ▸`}</button>`};
+  return `<div class="card hero"><div class="herotop"><h2>Today's challenge</h2><span><b>🔥 ${PL.rows?streak(staffEmail(SESSION.name)):"–"}</b> · <b>${PL.rows?total(mine):"–"}</b> pts</span></div><div class="games">${btn("quiz")}${btn("trio")}</div>${goalBar()}</div>`}
 
 function questionCard(g){const G=GAMES[g],st=state(g),qs=asks(g),i=st.seen,done=doneToday(g);
   if(done)return card(G.title,`<p class="score">${done.correct} of ${G.n}</p><p>+${done.points} points. Come back tomorrow.</p>`);

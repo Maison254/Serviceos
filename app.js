@@ -55,15 +55,17 @@ if(t=="Menu"){if(quiz){const q=quiz;return card(`Name this item · ${q.ok} of ${
 return `<input type="text" id="find" aria-label="Search the menu" placeholder="Search dish or allergen" value="${esc(Q)}"><div class="roles">${SECS.map(x=>`<button data-sec="${x}" class="${!Q&&x==SEC?"on":""}">${x}</button>`).join("")}</div><p><button class="go" data-qn="1">Practice quiz</button></p><div id="list">${list()}</div>`}
 if(t=="Notices")return card("Noticeboard",S.notes.map((n,i)=>`<div class="row"><span>${esc(n.x)}${boss()?`<br><small>Read by: ${Object.keys(n.read).join(", ")||"no one yet"}</small>`:""}</span>${boss()?"":`<button data-n="${i}" class="${n.read[name]?"on":""}">${n.read[name]?"Read ✓":"I've read this"}</button>`}</div>`).join("")||"<small>No notices yet.</small>")+(boss()?card("Post a notice",form("note",[["Message to all staff"]],"Publish"))+card("Mark an item unavailable",form("out",[["Item name"]],"Mark unavailable")):"");
 const[a,b]=count(p),pc=b?Math.round(a/b*100):0;
-let h=card("Hello, "+name,`<div class="row" style="border:0;padding:0"><span><b>${SH[c][0]} · ${SH[c][1]}</b><br><small>${r}${""}</small></span>${b?`<span class="ring" style="--p:${pc}%" role="img" aria-label="${pc}% done">${pc}%</span>`:""}</div>`);
-h+=alertsCard();
-h+=hero();
+// Order of importance: what affects service now, then your shift, then the game, then the rest
+let h=alertsCard();
+if(S.out.length)h+=card("Unavailable (86'd)",S.out.map((x,i)=>`<div class="row"><span class="w">${esc(x)}</span>${boss()?`<button data-r="${i}">Back on</button>`:""}</div>`).join(""));
+h+=`<div class="card shift"><span><b>Hello, ${name}</b><br><small>${SH[c][0]} · ${SH[c][1]} · ${r}</small></span>${b&&TABS[r].includes("Checklist")?`<button class="ring" data-tab="Checklist" style="--p:${pc}%" aria-label="Tasks ${pc}% done">${pc}%</button>`:""}</div>`;
 if(CLOCK)h+=clockCard(c);
+if(r=="Service")h+=myTables(name)||card("Your tables","<small>Not allocated yet.</small>");
+if(boss()&&S.hand.length)h+=card("Handovers and issues",S.hand.map(x=>`<div class="row">${esc(x)}</div>`).join(""));
+h+=hero();
 h+=eventsCard(today(),addD(today(),7),"Events this week");
 h+=`<div class="grid">${TABS[r].slice(1).map(x=>`<button class="tile" data-tab="${x}"><i>${icon(x)}</i>${SHORT[x]||x}</button>`).join("")}</div>`;
-if(r=="Service")h+=myTables(name)||card("Your tables","<small>Not allocated yet.</small>");
-h+=card("Unavailable (86'd)",S.out.map((x,i)=>`<div class="row"><span class="w">${esc(x)}</span>${boss()?`<button data-r="${i}">Back on</button>`:""}</div>`).join("")||"<small>Nothing marked.</small>");
-if(boss())h+=card("Handovers and issues",S.hand.map(x=>`<div class="row">${esc(x)}</div>`).join("")||"<small>Nothing reported.</small>");
+if(SESSION&&S.who==SESSION.name)h+=winner();
 return h}
 const LABEL={Today:"Overview",Checklist:"Daily Operations",Team:"Team allocation",Bookings:"Reservations",Notices:"Announcements",Menu:"Menu",SOPs:"Training",Recipes:"Recipes",Progress:"Progress",Records:"Staff records",Complaints:"Complaints",Challenge:"Daily challenge",Events:"Events"};
 const SHORT={Today:"Overview",Checklist:"Tasks",Team:"Team",Bookings:"Bookings",Notices:"Notices",SOPs:"Training"};
@@ -71,12 +73,14 @@ const ORDER=["Today","Challenge","Staff","Checklist","Team","Rota","Leave","Book
 const pages=r=>{const own=[...TABS[r],"Challenge","Staff","Leave","Help","Complaints","Events","Progress",...(managing()?["Records"]:[]),...(["Supervisor","Manager"].includes(r)?[...(CLOCK?["Attendance"]:[]),"Reports","Settings"]:[])];return ORDER.filter(x=>own.includes(x))};
 let open=false,SHOWN="";
 function navButton(x,short){return `<button data-tab="${x}" class="${S.tab==x?"on":""}">${icon(x)}<span>${(short?SHORT[x]:LABEL[x])||x}</span></button>`}
-function draw(){setDate();fillPickers();$("status").textContent=rotaStatus+(SESSION&&syncMsg?" · "+syncMsg:"");$("day").value=S.date;
+function draw(){setDate();fillPickers();// Only problems are shown; all is well needs no message
+$("status").textContent=[rotaStatus,SESSION?syncMsg:""].filter(x=>x&&x!="Live rota connected"&&x!="Shared").join(" · ");$("day").value=S.date;
 if(!STAFF.length){$("sidebar").innerHTML=$("tabs").innerHTML="";$("app").innerHTML=card("Live rota",`<p>${rotaStatus}</p>${rotaStatus.startsWith("Connecting")?"":'<p><button class="go" data-retry="1">Try again</button></p>'}`);return}
 if(SESSION&&!me()){signOut();loginMsg="Your name is not on the rota. Ask your manager."}
 document.body.classList.toggle("locked",!SESSION);$("signout").hidden=!SESSION;
 if(!SESSION){$("sidebar").innerHTML=$("tabs").innerHTML="";document.body.classList.remove("open");loginView();return}
 if(!lead())S.who=SESSION.name;$("who").disabled=!lead();$("who").hidden=!lead();
+document.querySelector("header [data-today]").hidden=S.date==today();
 const r=role(),P_=pages(r);if(!P_.includes(S.tab))S.tab="Today";$("who").value=S.who;$("day").value=S.date;
 $("sidebar").innerHTML=`<h1>ServiceOS</h1>`+P_.map(x=>navButton(x)).join("");
 $("tabs").innerHTML=TABS[r].slice(0,4).map(x=>navButton(x,1)).join("")+`<button data-more="1" class="${TABS[r].slice(0,4).includes(S.tab)?"":"on"}" aria-expanded="${open}">${icon("More")}<span>More</span></button>`;

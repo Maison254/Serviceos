@@ -107,3 +107,17 @@ header{position:relative}header>small{display:block;padding-right:100px}#signout
 .goal{margin-top:14px}.bar{height:10px;border-radius:10px;background:rgba(0,0,0,.1);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--acc);transition:width .4s}
 .winner{background:#f5eabf}.opt{border-radius:18px;line-height:1.35}
 .goal{margin-bottom:14px}
+
+/* ---- Compact top bar and home screen ---- */
+header h1{font-size:20px}header{padding-top:10px}
+#status:empty{display:none}
+header .roles{flex-wrap:nowrap;gap:8px;padding:8px 0 2px}
+header #who{flex:1 1 0;min-width:0}header #day{flex:0 0 148px;width:148px;margin:0}header .roles button{flex:none}header [data-today][hidden]{display:none}
+header select,header input#day,header .roles button,#signout{min-height:36px!important;height:36px;padding-top:4px;padding-bottom:4px}
+header select,header input#day{padding-left:12px;padding-right:8px}
+#signout{top:8px;font-size:13px}
+.shift{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.card>.ring:last-child{width:48px;height:48px;min-height:48px;padding:0;font-size:12px}
+.hero{padding:12px 14px;border-width:1px}.herotop{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.herotop h2{margin:0}.herotop span{font-size:14px}
+.hero .games{flex-direction:row;gap:8px}.hero .games button{flex:1;min-height:40px;padding:6px 8px;font-size:14px}
+.hero .goal{margin:8px 0 0}.hero .bar{height:6px;margin-top:3px}

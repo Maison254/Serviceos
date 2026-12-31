@@ -1,9 +1,9 @@
-// Daily challenge: five menu questions a day, points, streaks, badges and a leaderboard
+// Daily games, points, streaks, badges and a leaderboard
 let PL;
-const resetPlay=()=>PL={rows:null,at:0,msg:"",busy:false,span:"week"};
+const resetPlay=()=>PL={rows:null,at:0,msg:"",busy:false,span:"week",game:"quiz",state:{}};
 resetPlay();
 async function loadPlay(){const o=PL;o.at=Date.now();
-  try{o.rows=await pages1000(`challenge_scores?select=email,day,correct,points&day=gte.${addD(today(),-400)}&order=day.asc,email.asc`);o.msg=""}
+  try{o.rows=await pages1000(`challenge_scores?select=email,day,kind,correct,points&day=gte.${addD(today(),-400)}&order=day.asc,email.asc,kind.asc`);o.msg=""}
   catch(e){o.rows=o.rows||[];o.msg=why(e)}
   redraw()}
 
@@ -29,14 +29,21 @@ function questions(seed){const rnd=seeded(seed),menu=X.M;
     const q=build[type](m);if(q.options.length<2)continue;seen.add(m.n);q.options=mix(q.options,rnd);q.kind=type;q.about=m;out.push(q)}
   return out}
 
-const playKey=()=>"serviceos_play_"+staffEmail(SESSION.name);
-function playState(){let s;try{s=JSON.parse(localStorage[playKey()])}catch(e){}
-  return s&&s.day==today()?s:{day:today(),picks:[],seen:0}}
-const playSave=s=>{try{localStorage[playKey()]=JSON.stringify(s)}catch(e){}PL.state=s};
-const state=()=>PL.state&&PL.state.day==today()?PL.state:PL.state=playState();
-
+// Two daily games: the 5-question menu quiz, and three from the bank (scenario, SOP, recipe)
+const GAMES={quiz:{n:5,title:"Menu quiz",rpc:"rpc/submit_challenge"},trio:{n:3,title:"Daily three",rpc:"rpc/submit_trio"}};
+const LABELS={s:"Guest scenario",p:"House standards",r:"Recipe"};
+// Everyone gets the same three on a day, so the team can talk about them
+function trio(day){const n=Math.round((pd(day)-pd("2026-01-01"))/864e5),rnd=seeded(staffEmail(SESSION.name)+day+"trio");
+  return["s","p","r"].map(k=>{const pool=mix(BANK.filter(x=>x.k==k),seeded("maison-bank-"+k));if(!pool.length)return null;
+    const x=pool[n%pool.length];return{ask:x.q,right:x.o[0],options:mix(x.o,rnd),why:x.w,label:LABELS[k]}}).filter(Boolean)}
+const asks=g=>g=="quiz"?questions(staffEmail(SESSION.name)+today()):trio(today());
+const playKey=g=>"serviceos_play_"+(g=="quiz"?"":"trio_")+staffEmail(SESSION.name);
+function state(g){let s=PL.state[g];if(s&&s.day==today()&&s.who==SESSION.name)return s;
+  try{s=JSON.parse(localStorage[playKey(g)])}catch(e){s=null}
+  return PL.state[g]=s&&s.day==today()?{...s,who:SESSION.name}:{day:today(),who:SESSION.name,picks:[],seen:0}}
+const playSave=(g,s)=>{try{localStorage[playKey(g)]=JSON.stringify(s)}catch(e){}PL.state[g]=s};
 const myScores=()=>(PL.rows||[]).filter(r=>r.email==staffEmail(SESSION.name));
-const doneToday=()=>myScores().find(r=>r.day==today());
+const doneToday=g=>myScores().find(r=>r.day==today()&&(r.kind||"quiz")==g);
 // Days off (from the rota) never break a streak
 function streak(email){const played=new Set((PL.rows||[]).filter(r=>r.email==email).map(r=>r.day));let n=0;
   const name=who(email);
@@ -50,22 +57,37 @@ const total=list=>list.reduce((s,r)=>s+r.points,0);
 function badges(){const m=myScores(),s=streak(staffEmail(SESSION.name)),sops=progress(staffEmail(SESSION.name)).read.size;
   return[["🎯","First challenge",m.length>0],["⭐","Perfect five",m.some(r=>r.correct==5)],["🔥","3-day streak",s>=3],["🚀","7-day streak",s>=7],["🏆","500 points",total(m)>=500],["📚","All SOPs read",P.length>0&&sops==P.length]]}
 
-function hero(){if(!SESSION||S.who!=SESSION.name)return"";if(stale(PL))loadPlay();
-  const done=doneToday(),st=state(),mine=myScores();
-  return `<div class="card hero"><h2>Today's challenge</h2><div class="stats"><span><b>🔥 ${PL.rows?streak(staffEmail(SESSION.name)):"–"}</b><small>day streak</small></span><span><b>${PL.rows?total(mine):"–"}</b><small>points</small></span></div>${done?`<p>Done for today: <b>${done.correct} of 5</b> · +${done.points} points. Come back tomorrow.</p><button data-tab="Challenge">Leaderboard</button>`:`<button class="go big" data-tab="Challenge">${st.picks.length?"Continue":"Play now"} · 5 questions</button>`}</div>`}
+const onShift=()=>STAFF.filter(s=>"AMP".includes(shiftOn(s[0],today())));
+const playedToday=()=>new Set((PL.rows||[]).filter(r=>r.day==today()).map(r=>r.email));
+const GOAL=.8;
+function goalBar(){const on=onShift(),played=playedToday(),done=on.filter(s=>played.has(staffEmail(s[0]))).length,need=Math.ceil(on.length*GOAL);
+  if(!PL.rows||!need)return"";
+  return `<div class="goal"><small>Team goal today: ${done>=need?"reached! 🎉":`${done} played, ${need} needed`}</small><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${Math.min(done,need)}"><i style="width:${Math.min(100,done/need*100)}%"></i></div></div>`}
+function winner(){const to=monday(today()),from=addD(to,-7),sum={};
+  for(const r of PL.rows||[])if(r.day>=from&&r.day<to)sum[r.email]=(sum[r.email]||0)+r.points;
+  const best=Math.max(0,...Object.values(sum));if(!best)return"";
+  const names=Object.keys(sum).filter(e=>sum[e]==best).map(who);
+  return `<div class="card winner"><h2>👑 Last week's winner${names.length>1?"s":""}</h2><b>${names.map(esc).join(" and ")}</b><br><small>${best} points</small></div>`}
 
-function questionCard(){const st=state(),qs=questions(staffEmail(SESSION.name)+st.day),i=st.seen;
-  if(qs.length<5)return card("Daily challenge","<small>The menu needs more items with details before the challenge can start.</small>");
-  if(i>=5){const right=qs.filter((q,k)=>st.picks[k]==q.right).length;
-    return card("Finished!",`<p class="score">${right} of 5</p><p>${PL.busy?"Saving your score…":PL.msg||"Saving your score…"}</p>${!PL.busy&&PL.msg?'<button class="go" data-playsend="1">Try saving again</button>':""}`)}
+function hero(){if(!SESSION||S.who!=SESSION.name)return"";if(stale(PL))loadPlay();
+  const mine=myScores();
+  const btn=g=>{const done=doneToday(g),st=state(g),G=GAMES[g];
+    return done?`<button data-open="${g}">✓ ${G.title}: ${done.correct} of ${G.n}</button>`:`<button class="go big" data-open="${g}">${st.picks.length?"Continue":"Play"} ${G.title.toLowerCase()} · ${G.n}</button>`};
+  return winner()+`<div class="card hero"><h2>Today's challenge</h2><div class="stats"><span><b>🔥 ${PL.rows?streak(staffEmail(SESSION.name)):"–"}</b><small>day streak</small></span><span><b>${PL.rows?total(mine):"–"}</b><small>points</small></span></div><div class="games">${btn("quiz")}${btn("trio")}</div>${goalBar()}</div>`}
+
+function questionCard(g){const G=GAMES[g],st=state(g),qs=asks(g),i=st.seen,done=doneToday(g);
+  if(done)return card(G.title,`<p class="score">${done.correct} of ${G.n}</p><p>+${done.points} points. Come back tomorrow.</p>`);
+  if(qs.length<G.n)return card(G.title,`<small>${g=="trio"?"The question bank has not loaded. Run the bank SQL file in Supabase, then reopen ServiceOS.":"The menu needs more items with details before the quiz can start."}</small>`);
+  if(i>=G.n){const right=qs.filter((q,k)=>st.picks[k]==q.right).length;
+    return card("Finished!",`<p class="score">${right} of ${G.n}</p><p>${!PL.busy&&PL.msg?PL.msg:"Saving your score…"}</p><button class="go" data-playsend="${g}" ${PL.busy?"disabled":""}>Save score</button>`)}
   const q=qs[i],pick=st.picks[i];
-  return card(`Question ${i+1} of 5`,`<div class="dots">${qs.map((x,k)=>`<i class="${st.picks[k]===undefined?"":st.picks[k]==x.right?"hit":"miss"}"></i>`).join("")}</div><p>${q.ask}</p>${q.img?`<img src="${q.img}" alt="Menu item to identify">`:""}${q.options.map((o,k)=>`<button class="opt ${pick===undefined?"":o==q.right?"hit":o==pick?"miss":""}" data-play="${k}">${o}</button>`).join("")}${pick===undefined?"":`<p role="status"><b>${pick==q.right?"✅ Correct!":"❌ Not quite."}</b> ${pick==q.right?"":"The answer is "+q.right+"."}${q.kind!="allergen"&&q.about.a?`<br><span class="w">Allergens: ${q.about.a}</span>`:""}</p><button class="go" data-playnext="1">${i==4?"See my score":"Next question"}</button>`}`)}
-function answer(k){const st=state();if(st.picks[st.seen]!==undefined)return;st.picks[st.seen]=questions(staffEmail(SESSION.name)+st.day)[st.seen].options[k];playSave(st);draw()}
-function nextQuestion(){const st=state();st.seen++;playSave(st);draw();if(st.seen>=5)sendScore();else scrollTo(0,0)}
-async function sendScore(){if(PL.busy)return;const st=state(),qs=questions(staffEmail(SESSION.name)+st.day);
+  return card(`${q.label||"Question"} · ${i+1} of ${G.n}`,`<div class="dots">${qs.map((x,k)=>`<i class="${st.picks[k]===undefined?"":st.picks[k]==x.right?"hit":"miss"}"></i>`).join("")}</div><p>${q.ask}</p>${q.img?`<img src="${q.img}" alt="Menu item to identify">`:""}${q.options.map((o,k)=>`<button class="opt ${pick===undefined?"":o==q.right?"hit":o==pick?"miss":""}" data-play="${k}" data-g="${g}">${o}</button>`).join("")}${pick===undefined?"":`<p role="status"><b>${pick==q.right?"✅ Correct!":"❌ Not quite."}</b> ${pick==q.right?"":"The answer is: "+q.right+"."}${q.why?"<br>"+q.why:""}${q.about&&q.kind!="allergen"&&q.about.a?`<br><span class="w">Allergens: ${q.about.a}</span>`:""}</p><button class="go" data-playnext="${g}">${i==G.n-1?"See my score":"Next"}</button>`}`)}
+function answer(g,k){const st=state(g);if(st.picks[st.seen]!==undefined)return;st.picks[st.seen]=asks(g)[st.seen].options[k];playSave(g,st);draw()}
+function nextQuestion(g){const st=state(g);st.seen++;playSave(g,st);draw();if(st.seen>=GAMES[g].n)sendScore(g);else scrollTo(0,0)}
+async function sendScore(g){if(PL.busy)return;const st=state(g),qs=asks(g);
   PL.busy=true;PL.msg="";draw();
-  try{await post("rpc/submit_challenge",{p_correct:qs.filter((q,k)=>st.picks[k]==q.right).length});await loadPlay();
-    PL.busy=false;if(!doneToday())throw 0;draw();burst()}
+  try{await post(GAMES[g].rpc,{p_correct:qs.filter((q,k)=>st.picks[k]==q.right).length});await loadPlay();
+    PL.busy=false;if(!doneToday(g))throw 0;draw();burst()}
   catch(e){PL.busy=false;PL.msg="Score not saved yet. Check your connection.";draw()}}
 function burst(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   for(let i=0;i<24;i++){const e=document.createElement("span");e.className="confetti";e.textContent=["🎉","⭐","✨","🎊"][i%4];
@@ -76,13 +98,12 @@ function leaderboard(){const from=PL.span=="week"?monday(today()):today().slice(
     .filter(x=>x.pts).sort((a,b)=>b.pts-a.pts||a.name.localeCompare(b.name));
   return card("Leaderboard",`<div class="roles">${[["week","This week"],["month","This month"]].map(([k,l])=>`<button data-board="${k}" class="${PL.span==k?"on":""}">${l}</button>`).join("")}</div>`+
     (list.map(x=>{const rank=list.findIndex(y=>y.pts==x.pts);return `<div class="row ${staffEmail(x.name)==staffEmail(SESSION.name)?"me":""}"><span><b>${["🥇","🥈","🥉"][rank]||rank+1+"."} ${esc(x.name)}</b><br><small>${x.role}${x.streak>1?` · 🔥 ${x.streak}`:""}</small></span><b>${x.pts}</b></div>`}).join("")||`<small>${PL.rows?"No scores yet. Be the first!":"Loading…"}</small>`))}
-function teamToday(){const played=new Set((PL.rows||[]).filter(r=>r.day==today()).map(r=>r.email));
-  const on=STAFF.filter(s=>"AMP".includes(shiftOn(s[0],today()))),yes=on.filter(s=>played.has(staffEmail(s[0]))),no=on.filter(s=>!played.has(staffEmail(s[0])));
+function teamToday(){const played=playedToday(),on=onShift(),yes=on.filter(s=>played.has(staffEmail(s[0]))),no=on.filter(s=>!played.has(staffEmail(s[0])));
   return card("Team today",`<div class="row"><span>Played, of those on shift</span><b>${yes.length} of ${on.length}</b></div>${no.length?`<p><small>Still to play: ${no.map(s=>esc(s[0])).join(", ")}</small></p>`:""}`)}
 function playView(){if(stale(PL))loadPlay();if(!TR.rows&&stale(TR))loadTraining();
-  const done=doneToday();
   return (PL.msg&&!PL.rows?.length?`<p class="w" role="status">${PL.msg}</p>`:"")+
-    (!PL.rows?card("Daily challenge","<small>Loading…</small>"):done?card("Today",`<p class="score">${done.correct} of 5</p><p>+${done.points} points. Streak: 🔥 ${streak(staffEmail(SESSION.name))}</p>`):questionCard())+
+    `<div class="roles">${Object.entries(GAMES).map(([g,G])=>`<button data-open="${g}" class="${PL.game==g?"on":""}">${G.title}${doneToday(g)?" ✓":""}</button>`).join("")}</div>`+
+    (!PL.rows?card("Daily challenge","<small>Loading…</small>"):questionCard(PL.game))+goalBar()+winner()+
     leaderboard()+
     card("My badges",`<div class="badges">${badges().map(([i,n,got])=>`<span class="${got?"got":""}"><i>${i}</i><small>${n}${got?" ✓":""}</small></span>`).join("")}</div>`)+
     (lead()?teamToday():"")}

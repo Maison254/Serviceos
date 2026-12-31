@@ -21,7 +21,7 @@ const JOIN=[["31","32"],["33","34"],["29","30"],["20","21"],["22","23"],["24","2
 const inside=id=>TB[id][1]<1225;
 const mins=t=>+t.slice(0,2)*60+ +t.slice(3);
 const tablesOf=b=>b.tb?b.tb.split("+"):[];
-const taken=(day,time)=>new Set(S.book.filter(b=>b.d==day&&!b.x&&Math.abs(mins(b.t)-mins(time))<120).flatMap(tablesOf));
+const taken=(day,time)=>new Set(S.book.filter(b=>b.d==day&&!b.x&&!b.ns&&Math.abs(mins(b.t)-mins(time))<120).flatMap(tablesOf));
 const seatsOf=k=>k.split("+").reduce((n,i)=>n+TB[i][3],0);
 function suggest(){const t=taken(S.date,F.time),p=+F.size||2;
 const ok=k=>k.split("+").every(i=>!t.has(i)&&(F.area=="Any"||(F.area=="Inside"&&inside(i))||(F.area=="Outside"&&!inside(i))||(F.area=="Lounge"&&TB[i][2]=="l")||(F.area=="High table"&&TB[i][2]=="h")));
@@ -56,5 +56,5 @@ const fld=(k,label,type)=>`<label><small>${label}</small><input type="${type}" i
 let h="";
 if(edit)h+=card("New reservation · "+nice(d),fld("time","Arrival time","time")+fld("name","Guest name","text")+fld("size","Party size","number")+`<label><small>Seating preference</small><select id="f_area" data-f="area">${["Any","Inside","Outside","Lounge","High table"].map(a=>`<option ${F.area==a?"selected":""}>${a}</option>`).join("")}</select></label>`+fld("note","Special requests","text")+`<p><small>Free tables that fit</small></p><div class="roles">${sug.map(k=>`<button data-sug="${k}" class="${F.tb==k?"on":""}">${k} · ${seatsOf(k)} seats</button>`).join("")||"<small>None fit. Try another time or area, or choose on the plan.</small>"}</div><p>${F.tb?`Chosen: <b>${F.tb}</b> (${seatsOf(F.tb)} seats)${seatsOf(F.tb)<+F.size?' <span class="w">Too few seats</span>':""}`:"Pick a table above or on the plan."}</p><button class="go" data-save="1">Save reservation</button>`);
 h+=`<p><small>Shaded tables are booked within 2 hours of ${F.time}. Seat numbers are estimates.</small></p>`+plan(edit);
-h+=card("Reservations · "+nice(d),S.book.map((b,i)=>b.d!=d||b.x?"":`<div class="row"><span><b>${esc(b.t)}</b> ${esc(b.n)}<br><small>${b.p?b.p+" guests · ":""}${b.tb?"Table "+b.tb:"No table yet"}${b.r?" · "+esc(b.r):""}</small></span>${edit?`<span><button data-a="${i}" class="${b.a?"on":""}">${b.a?"Arrived":"Arrive"}</button> <button data-x="${i}">Cancel</button></span>`:""}</div>`).join("")||"<small>No reservations yet.</small>");
+h+=card("Reservations · "+nice(d),S.book.map((b,i)=>b.d!=d||b.x?"":`<div class="row"><span><b>${esc(b.t)}</b> ${esc(b.n)}<br><small>${b.p?b.p+" guests · ":""}${b.tb?"Table "+b.tb:"No table yet"}${b.r?" · "+esc(b.r):""}</small></span>${edit?`<span style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:200px"><button data-a="${i}" class="${b.a?"on":""}">${b.a?"Arrived":"Arrive"}</button> ${b.ns||(!b.a&&d<=today())?`<button data-ns="${i}" class="${b.ns?"on":""}">No-show</button> `:""}<button data-x="${i}">Cancel</button></span>`:""}</div>`).join("")||"<small>No reservations yet.</small>");
 return h}

@@ -26,7 +26,7 @@ function apply({kind,id,data:d}){const p=id.split("|");
   if(kind=="tick")S.done[id]=!!d.v;
   if(kind=="verify")d.v?S.ok[id]=true:delete S.ok[id];
   if(kind=="assign"){const slot=p[0]+"|"+p[1],m=S.assign[slot]||(S.assign[slot]={});d.w?m[p[2]]=d.w:delete m[p[2]]}
-  if(kind=="book"){const b={id,d:String(d.d),t:String(d.t),n:String(d.n),r:d.r?String(d.r):"",p:+d.p||0,a:d.a?1:0,x:d.x?1:0,tb:String(d.tb||"").replace(/[^A-Z0-9+]/g,"")},i=S.book.findIndex(x=>x.id==id);i<0?S.book.push(b):S.book[i]=b}
+  if(kind=="book"){const b={id,d:String(d.d),t:String(d.t),n:String(d.n),r:d.r?String(d.r):"",p:+d.p||0,a:d.a?1:0,x:d.x?1:0,tb:String(d.tb||"").replace(/[^A-Z0-9+]/g,"")},i=S.book.findIndex(x=>x.id==id);if(d.ns!==undefined)b.ns=d.ns?1:0;i<0?S.book.push(b):S.book[i]=b}
   if(kind=="notice"&&!S.notes.some(n=>n.id==id))S.notes.unshift({id,x:String(d.x),read:{}});
   if(kind=="read"){const n=S.notes.find(n=>n.id==p[0]);if(n)n.read[clean(p[1])]=true}
   if(kind=="out"){S.out=S.out.filter(x=>x.toLowerCase()!=id);if(d.v)S.out.push(String(d.x))}

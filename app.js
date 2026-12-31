@@ -55,10 +55,10 @@ if(t=="Menu"){if(quiz){const q=quiz;return card(`Name this item · ${q.ok} of ${
 return `<input type="text" id="find" aria-label="Search the menu" placeholder="Search dish or allergen" value="${esc(Q)}"><div class="roles">${SECS.map(x=>`<button data-sec="${x}" class="${!Q&&x==SEC?"on":""}">${x}</button>`).join("")}</div><p><button class="go" data-qn="1">Practice quiz</button></p><div id="list">${list()}</div>`}
 if(t=="Notices")return card("Noticeboard",S.notes.map((n,i)=>`<div class="row"><span>${esc(n.x)}${boss()?`<br><small>Read by: ${Object.keys(n.read).join(", ")||"no one yet"}</small>`:""}</span>${boss()?"":`<button data-n="${i}" class="${n.read[name]?"on":""}">${n.read[name]?"Read ✓":"I've read this"}</button>`}</div>`).join("")||"<small>No notices yet.</small>")+(boss()?card("Post a notice",form("note",[["Message to all staff"]],"Publish"))+card("Mark an item unavailable",form("out",[["Item name"]],"Mark unavailable")):"");
 const[a,b]=count(p),pc=b?Math.round(a/b*100):0;
-// Order of importance: what affects service now, then your shift, then the game, then the rest
-let h=alertsCard();
+// Hello first, then what affects service now, your shift, the game and the rest
+let h=`<div class="card shift"><span><b>Hello, ${name}</b><br><small>${SH[c][0]} · ${SH[c][1]} · ${r}</small></span>${b&&TABS[r].includes("Checklist")?`<button class="ring" data-tab="Checklist" style="--p:${pc}%" aria-label="Tasks ${pc}% done">${pc}%</button>`:""}</div>`;
+h+=alertsCard();
 if(S.out.length)h+=card("Unavailable (86'd)",S.out.map((x,i)=>`<div class="row"><span class="w">${esc(x)}</span>${boss()?`<button data-r="${i}">Back on</button>`:""}</div>`).join(""));
-h+=`<div class="card shift"><span><b>Hello, ${name}</b><br><small>${SH[c][0]} · ${SH[c][1]} · ${r}</small></span>${b&&TABS[r].includes("Checklist")?`<button class="ring" data-tab="Checklist" style="--p:${pc}%" aria-label="Tasks ${pc}% done">${pc}%</button>`:""}</div>`;
 if(CLOCK)h+=clockCard(c);
 if(r=="Service")h+=myTables(name)||card("Your tables","<small>Not allocated yet.</small>");
 if(boss()&&S.hand.length)h+=card("Handovers and issues",S.hand.map(x=>`<div class="row">${esc(x)}</div>`).join(""));

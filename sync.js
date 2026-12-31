@@ -43,7 +43,7 @@ async function push(){const rows=pending();let refused=0;
 async function pull(week){let out=[];
   for(let at=0;;at+=1000){const r=await rest(`records?select=kind,id,data&order=updated_at.asc&limit=1000&offset=${at}&or=(kind.in.(book,notice,read,out,hand),and(id.gte.${week},id.lt.${addD(week,7)}))`);
     if(!r.ok)throw new Error(r.status);const part=await r.json();out=out.concat(part);if(part.length<1000)return out}}
-const typing=()=>{const e=document.activeElement;return!!e&&!!e.closest("#app")&&(e.tagName=="SELECT"||(e.tagName=="INPUT"&&e.type!="checkbox"&&!!e.value))};
+const typing=()=>{const e=document.activeElement;return!!e&&!!e.closest("#app")&&(e.tagName=="SELECT"||e.tagName=="TEXTAREA"||(e.tagName=="INPUT"&&e.type!="checkbox"&&!!e.value))};
 async function sync(){if(!SESSION||!S.date)return;if(syncing){again=true;return}syncing=true;
   const before=JSON.stringify([S.done,S.ok,S.assign,S.book,S.notes,S.out,S.hand]),was=syncMsg;
   try{const refused=BASE?await push():0,week=monday(S.date),rows=await pull(week);

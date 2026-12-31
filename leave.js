@@ -22,5 +22,5 @@ async function sendLeave(){const f=LV.form;if(LV.busy)return;if(!f.from||!f.to||
   LV.busy=false;document.activeElement?.blur();await loadLeave();LV.msg=msg;draw()}
 async function decideLeave(id,status){let msg="";
   try{const r=await rest("rpc/decide_leave",{method:"POST",body:JSON.stringify({p_id:+id,p_status:status})});if(!r.ok)throw 0}catch(e){msg="Not saved. It may already be decided, or you lack permission."}
-  await loadLeave();if(msg){LV.msg=msg;draw()}}
+  ATT.at=0;await loadLeave();if(msg){LV.msg=msg;draw()}}
 document.addEventListener("input",e=>{const k={lv_from:"from",lv_to:"to",lv_note:"note"}[e.target.id];if(k)LV.form[k]=e.target.value});

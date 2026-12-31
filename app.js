@@ -9,7 +9,7 @@ const dish=m=>`<div class="card">${m.i?`<img src="${m.i}" alt="${esc(m.n)}" load
 const found=()=>Q?X.M.filter(m=>fold(m.n+" "+m.d+" "+m.a).includes(fold(Q))):X.M.filter(m=>m.s==SEC);
 function ask(){const P=X.M.filter(m=>m.i);if(P.length<4)return;const m=P[Math.random()*P.length|0];const o=[m.n];while(o.length<4){const n=P[Math.random()*P.length|0].n;if(!o.includes(n))o.push(n)}quiz={m,o:o.sort(()=>Math.random()-.5),pick:null,n:quiz?.n||0,ok:quiz?.ok||0}}
 const WARN={"Mineappe":"This looks like the menu's Mango, Ginger & Pineapple. The recipe uses coconut milk and coconut yogurt.","Toasted Pecan Banana Bread Smoothie":"Contains pecans and almond milk (tree nuts).","Framboise Spritz":"One recipe ingredient is still to be confirmed."};
-const IC={Leave:"M4 6h16v15H4zM4 10h16M8 3v5M16 3v5M9 16l2 2 4-4",Today:"M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6",Team:"M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 4a3.5 3.5 0 010 7M18 14c3 1 4 3 4 7",Rota:"M4 5h16v15H4zM4 10h16M10 10v10M16 10v10M4 15h16",Bookings:"M4 6h16v15H4zM4 10h16M8 3v5M16 3v5",Checklist:"M4 6l2 2 3-4M12 6h8M4 13l2 2 3-4M12 13h8M4 20h.1M12 20h8",SOPs:"M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7",Staff:"M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-8 16-8 16 0",Attendance:"M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2",Reports:"M4 4v16h16M8 16v-4M12 16V8M16 16v-6",Settings:"M4 7h16M4 17h16M8 4v6M16 14v6",More:"M4 7h16M4 12h16M4 17h16",Menu:"M5 4h14v16H5zM9 9h6M9 13h6",Notices:"M6 17V10a6 6 0 0112 0v7l2 2H4zM10 22h4",Recipes:"M4 8h13v6a6 6 0 01-13 0zM17 10h2a2.5 2.5 0 010 5h-2M8 2v3M12 2v3M4 22h14"};
+const IC={Help:"M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 115 0c0 2-2.5 2-2.5 4M12 17h.01",Leave:"M4 6h16v15H4zM4 10h16M8 3v5M16 3v5M9 16l2 2 4-4",Today:"M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6",Team:"M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 4a3.5 3.5 0 010 7M18 14c3 1 4 3 4 7",Rota:"M4 5h16v15H4zM4 10h16M10 10v10M16 10v10M4 15h16",Bookings:"M4 6h16v15H4zM4 10h16M8 3v5M16 3v5",Checklist:"M4 6l2 2 3-4M12 6h8M4 13l2 2 3-4M12 13h8M4 20h.1M12 20h8",SOPs:"M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7",Staff:"M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-8 16-8 16 0",Attendance:"M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2",Reports:"M4 4v16h16M8 16v-4M12 16V8M16 16v-6",Settings:"M4 7h16M4 17h16M8 4v6M16 14v6",More:"M4 7h16M4 12h16M4 17h16",Menu:"M5 4h14v16H5zM9 9h6M9 13h6",Notices:"M6 17V10a6 6 0 0112 0v7l2 2H4zM10 22h4",Recipes:"M4 8h13v6a6 6 0 01-13 0zM17 10h2a2.5 2.5 0 010 5h-2M8 2v3M12 2v3M4 22h14"};
 const fresh={who:"Byron",day:0,tab:"Today",done:{},ok:{},alloc:{},phase:"Opening",out:[],notes:[],hand:[],book:[{d:0,t:"12:30",n:"Sample guest A",r:"4 guests, window table",a:0},{d:0,t:"19:00",n:"Sample guest B",r:"2 guests, birthday",a:0}]};
 const S=DataService.load(fresh);
 let SHIFT="A",BRUSH="",PICK="",WANT=S.who;
@@ -36,7 +36,8 @@ if(t=="Checklist"){const ph=S.phase,l=D[r]?.[ph]||[];return `<div class="roles">
 if(t=="Team"){const on=STAFF.filter(working);return allocView()+card("Checklist progress",on.filter(s=>D[s[1]]&&s[0]!=name).map(s=>{const[a,b]=count(s),k=S.date+"|"+s[0];return `<div class="row"><span>${s[0]}<br><small>${s[1]} · ${a} of ${b}</small></span>${S.ok[k]?"<span>✓ Verified</span>":`<button data-v="${k}" ${a<b?"disabled":""}>Verify</button>`}</div>`}).join(""))}
 if(t=="Rota")return `<p><a href="https://maison254.github.io/Maison-weekly-rota/">Open the online rota</a></p>`+card("My week",[0,1,2,3,4,5,6].map(i=>addD(monday(S.date),i)).map((x,i)=>`<div class="row"><span>${nice(x)}<br><small>${SH[p[2][i]][1]}</small></span>${pill(p[2][i])}</div>`).join(""))+card("Team on "+nice(S.date),STAFF.map(s=>`<div class="row"><span>${s[0]}<br><small>${s[1]}</small></span>${pill(s[2][d])}</div>`).join(""));
 if(t=="Bookings")return bookView(boss()||r=="Hostess");
-if(t=="Leave")return leaveView();
+if(t=="Leave"){const v=leaveView();markLeaveSeen();return v}
+if(t=="Help")return helpView();
 if(t=="Staff")return pinCard()+[...new Set(STAFF.map(s=>s[1]))].map(g=>card(g,STAFF.filter(s=>s[1]==g).map(s=>`<div class="row"><span>${s[0]}</span>${pill(s[2][d])}</div>`).join(""))).join("");
 if(t=="Settings")return card("Private content",`<p><small>Copies the menu, recipes, SOPs and checklists into Supabase so only signed-in staff can read them.</small></p>${contentMsg?`<p role="status">${contentMsg}</p>`:""}<button class="go" data-publish="1">Copy to Supabase</button>`);
 if(t=="Attendance")return attView();
@@ -49,6 +50,7 @@ return `<input type="text" id="find" aria-label="Search the menu" placeholder="S
 if(t=="Notices")return card("Noticeboard",S.notes.map((n,i)=>`<div class="row"><span>${esc(n.x)}${boss()?`<br><small>Read by: ${Object.keys(n.read).join(", ")||"no one yet"}</small>`:""}</span>${boss()?"":`<button data-n="${i}" class="${n.read[name]?"on":""}">${n.read[name]?"Read ✓":"I've read this"}</button>`}</div>`).join("")||"<small>No notices yet.</small>")+(boss()?card("Post a notice",form("note",[["Message to all staff"]],"Publish"))+card("Mark an item unavailable",form("out",[["Item name"]],"86 it")):"");
 const[a,b]=count(p),pc=b?Math.round(a/b*100):0;
 let h=card("Hello, "+name,`<div class="row" style="border:0;padding:0"><span><b>${SH[c][0]} · ${SH[c][1]}</b><br><small>${r}${""}</small></span>${b?`<span class="ring" style="--p:${pc}%" role="img" aria-label="${pc}% done">${pc}%</span>`:""}</div>`);
+h+=alertsCard();
 h+=clockCard(c);
 h+=`<div class="grid">${TABS[r].slice(1).map(x=>`<button class="tile" data-tab="${x}"><i>${icon(x)}</i>${x}</button>`).join("")}</div>`;
 if(r=="Service")h+=myTables(name)||card("Your tables","<small>Not allocated yet.</small>");
@@ -57,8 +59,8 @@ if(boss())h+=card("Handovers and issues",S.hand.map(x=>`<div class="row">${esc(x
 return h}
 const LABEL={Today:"Overview",Checklist:"Daily Operations",Team:"Team allocation",Bookings:"Reservations",Notices:"Announcements",Menu:"Menu",SOPs:"Training",Recipes:"Recipes"};
 const SHORT={Today:"Overview",Checklist:"Tasks",Team:"Team",Bookings:"Bookings",Notices:"Notices",SOPs:"Training"};
-const ORDER=["Today","Staff","Checklist","Team","Rota","Leave","Bookings","Notices","SOPs","Menu","Recipes","Attendance","Reports","Settings"];
-const pages=r=>{const own=[...TABS[r],"Staff","Leave",...(["Supervisor","Manager"].includes(r)?["Attendance","Reports","Settings"]:[])];return ORDER.filter(x=>own.includes(x))};
+const ORDER=["Today","Staff","Checklist","Team","Rota","Leave","Bookings","Notices","SOPs","Menu","Recipes","Attendance","Reports","Settings","Help"];
+const pages=r=>{const own=[...TABS[r],"Staff","Leave","Help",...(["Supervisor","Manager"].includes(r)?["Attendance","Reports","Settings"]:[])];return ORDER.filter(x=>own.includes(x))};
 let open=false,SHOWN="";
 function navButton(x,short){return `<button data-tab="${x}" class="${S.tab==x?"on":""}">${icon(x)}<span>${(short?SHORT[x]:LABEL[x])||x}</span></button>`}
 function draw(){setDate();fillPickers();$("status").textContent=rotaStatus+(SESSION&&syncMsg?" · "+syncMsg:"");$("day").value=S.date;

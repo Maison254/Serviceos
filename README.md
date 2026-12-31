@@ -1,5 +1,4 @@
-# ServiceOS – Stage 01 (Maison)
+# ServiceOS (Maison)
 
-Contains private Maison staff and operations data. Keep this repository private.
-
-Open index.html to run. `service.js` is where Supabase connects later.
+Restaurant operations app. Menu, recipes and staff records are kept in Supabase and need a staff sign-in.
+Open index.html to run.

@@ -76,6 +76,7 @@ function summaryCsv(){const d=SUM.data,p=period();if(!d||d.key!=p.from+p.to)retu
 function saveCsv(file,list){const csv=list.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""').replace(/^[=+\-@]/,"'$&")}"`).join(",")).join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download=file;document.body.append(a);a.click();a.remove()}
 function reportsView(){if(!lead())return repView();
+  if(!CLOCK)return summaryView();
   return `<div class="roles noprint">${[["summary","Summary"],["attendance","Attendance"]].map(([k,l])=>`<button data-rv="${k}" class="${REPVIEW==k?"on":""}">${l}</button>`).join("")}</div>`+(REPVIEW=="summary"?summaryView():repView())}
 
 // Keep half-typed text when the screen refreshes

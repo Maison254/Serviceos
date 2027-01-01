@@ -193,3 +193,4 @@ form[data-eventform]>button,form[data-leaveform]>button,form[data-complaintform]
  #signout{grid-area:1/4}
  header>small{grid-area:2/1/3/5}}
 @media(hover:hover){button:not(:disabled):hover{filter:brightness(.96)}summary:hover{color:var(--acc)}}
+.note>.acts{display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:none}.note .acts button{min-height:40px;font-size:13px}

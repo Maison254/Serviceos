@@ -5,7 +5,7 @@ const decidedMine=()=>(LV.rows||[]).filter(q=>q.email==staffEmail(SESSION.name)&
 function markLeaveSeen(){if(!LV.rows)return;try{localStorage.serviceos_seen_leave=JSON.stringify([...new Set([...seenLeave(),...decidedMine().map(q=>q.id)])])}catch(e){}}
 function alertsCard(){if(!SESSION||S.who!=SESSION.name)return"";if(Date.now()-LV.at>30000)loadLeave();
   const out=[],add=(tab,text)=>out.push(`<div class="row"><span>${text}</span><button data-tab="${tab}">Open</button></div>`);
-  const unread=S.notes.filter(n=>!n.read[SESSION.name]).length;
+  const unread=S.notes.filter(n=>!n.del&&!n.read[SESSION.name]).length;
   if(unread)add("Notices",`${unread} announcement${unread>1?"s":""} to read`);
   const seen=seenLeave();decidedMine().filter(q=>!seen.includes(q.id)).forEach(q=>add("Leave",`Your leave for ${span(q)} was ${q.status}`));
   const waiting=lead()?(LV.rows||[]).filter(q=>q.status=="pending"&&(me()[1]=="Manager"||q.email!=staffEmail(SESSION.name))).length:0;

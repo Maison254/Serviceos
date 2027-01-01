@@ -11,7 +11,7 @@ function flat(){const f={},put=(k,id,v)=>f[k+"\n"+id]=canon(v);
   for(const k in S.ok)if(S.ok[k])put("verify",k,{v:true});
   for(const[slot,m]of Object.entries(S.assign))for(const[t,w]of Object.entries(m))put("assign",slot+"|"+t,{w});
   S.book.forEach(b=>{b.id=b.id||uid();const{id,...v}=b;put("book",id,v)});
-  S.notes.forEach(n=>{n.id=n.id||uid();put("notice",n.id,{x:n.x});for(const who in n.read)put("read",n.id+"|"+who,{v:true})});
+  S.notes.forEach(n=>{n.id=n.id||uid();put("notice",n.id,n.del?{x:n.x,del:true}:{x:n.x});for(const who in n.read)put("read",n.id+"|"+who,{v:true})});
   S.out.forEach(x=>put("out",x.toLowerCase(),{v:true,x}));
   S.hand.forEach(x=>put("hand",x,{x}));
   return f}
@@ -27,7 +27,7 @@ function apply({kind,id,data:d}){const p=id.split("|");
   if(kind=="verify")d.v?S.ok[id]=true:delete S.ok[id];
   if(kind=="assign"){const slot=p[0]+"|"+p[1],m=S.assign[slot]||(S.assign[slot]={});d.w?m[p[2]]=d.w:delete m[p[2]]}
   if(kind=="book"){const b={id,d:String(d.d),t:String(d.t),n:String(d.n),r:d.r?String(d.r):"",p:+d.p||0,a:d.a?1:0,x:d.x?1:0,tb:String(d.tb||"").replace(/[^A-Z0-9+]/g,"")},i=S.book.findIndex(x=>x.id==id);if(d.ns!==undefined)b.ns=d.ns?1:0;i<0?S.book.push(b):S.book[i]=b}
-  if(kind=="notice"&&!S.notes.some(n=>n.id==id))S.notes.unshift({id,x:String(d.x),read:{}});
+  if(kind=="notice"){let n=S.notes.find(n=>n.id==id);if(!n)S.notes.unshift(n={id,x:String(d.x),read:{}});if(d.del)n.del=true}
   if(kind=="read"){const n=S.notes.find(n=>n.id==p[0]);if(n)n.read[clean(p[1])]=true}
   if(kind=="out"){S.out=S.out.filter(x=>x.toLowerCase()!=id);if(d.v)S.out.push(String(d.x))}
   if(kind=="hand"&&!S.hand.includes(d.x))S.hand.unshift(String(d.x))}

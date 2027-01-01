@@ -10,16 +10,16 @@ function startDraft(){const m=X.M.find(x=>x.n==ED.item),r=X.R.find(x=>x[0]==ED.i
 function editorView(){if(!lead())return card("Settings","<small>For supervisors and managers.</small>");
   if(!hasContent())return card("Edit content","<small>Content has not loaded. Check your connection and reopen ServiceOS.</small>");
   if(!ED.draft)startDraft();const d=ED.draft,off=ED.busy?"disabled":"";
-  const pick=(id,label,opts,val)=>`<label><small>${label}</small><select id="${id}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${v==val?"selected":""}>${esc(t)}</option>`).join("")}</select></label>`;
-  const box=(id,label,val,extra="")=>`<label><small>${label}</small><input type="text" id="${id}" value="${esc(val)}" ${extra}></label>`;
-  const area=(id,label,val,rows)=>`<label><small>${label}</small><textarea id="${id}" rows="${rows}">${esc(val)}</textarea></label>`;
+  const pick=(id,label,opts,val)=>`<label class="f-${id}"><small>${label}</small><select id="${id}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${v==val?"selected":""}>${esc(t)}</option>`).join("")}</select></label>`;
+  const box=(id,label,val,extra="")=>`<label class="f-${id}"><small>${label}</small><input type="text" id="${id}" value="${esc(val)}" ${extra}></label>`;
+  const area=(id,label,val,rows)=>`<label class="f-${id}"><small>${label}</small><textarea id="${id}" rows="${rows}">${esc(val)}</textarea></label>`;
   let body=pick("ed_what","What do you want to edit?",[["check","Checklist"],["menu","Menu item"],["recipe","Drink recipe"]],ED.what);
-  if(ED.what=="check")body+=pick("ed_role","Role",Object.keys(D).map(x=>[x,x]),ED.role)+pick("ed_phase","Part of the shift",Object.keys(D[ED.role]||{}).map(x=>[x,x]),ED.phase)+area("ed_text","One task per line",d.text,10);
-  if(ED.what=="menu")body+=pick("ed_item","Item",[["","➕ New item"],...X.M.map(m=>[m.n,m.n])],ED.item)+box("ed_n","Name",d.n,ED.item?"readonly":"")+pick("ed_s","Section",[...new Set(X.M.map(m=>m.s))].map(x=>[x,x]),d.s)+box("ed_p","Price",d.p)+area("ed_d","Description",d.d,3)+box("ed_a","Allergens (separate with commas)",d.a)+box("ed_t","Label, such as Vegetarian",d.t)+(d.i?`<img src="${esc(d.i)}" alt="Current photo"><p><button data-edphoto="1" ${off}>Remove photo</button></p>`:"")+`<label><small>${d.i?"Replace photo":"Add a photo"}</small><input type="file" id="ed_photo" accept="image/*"></label>`;
+  if(ED.what=="check")body+=pick("ed_role","Role",Object.keys(D).map(x=>[x,x]),ED.role)+pick("ed_phase","Part of the shift",Object.keys(D[ED.role]||{}).map(x=>[x,x]),ED.phase)+area("ed_text","One task per line",d.text,8);
+  if(ED.what=="menu")body+=pick("ed_item","Item",[["","➕ New item"],...X.M.map(m=>[m.n,m.n])],ED.item)+box("ed_n","Name",d.n,ED.item?"readonly":"")+pick("ed_s","Section",[...new Set(X.M.map(m=>m.s))].map(x=>[x,x]),d.s)+box("ed_p","Price",d.p)+area("ed_d","Description",d.d,2)+box("ed_a","Allergens (separate with commas)",d.a)+box("ed_t","Label, such as Vegetarian",d.t)+`<div class="photo">${d.i?`<img src="${esc(d.i)}" alt="Current photo">`:""}<label><small>${d.i?"Replace photo":"Add a photo"}</small><input type="file" id="ed_photo" accept="image/*"></label>${d.i?`<button data-edphoto="1" ${off}>Remove photo</button>`:""}</div>`;
   if(ED.what=="recipe")body+=pick("ed_item","Recipe",[["","➕ New recipe"],...X.R.map(r=>[r[0],r[0]])],ED.item)+box("ed_n","Name",d.n,ED.item?"readonly":"")+area("ed_text","One step or ingredient per line",d.text,8);
   body+=`${ED.msg?`<p role="status">${esc(ED.msg)}</p>`:""}<button class="go" data-edsave="1" ${off}>Save</button>`;
   if(ED.what!="check"&&ED.item)body+=` <button data-edremove="1" ${off}>Remove</button>`;
-  return card("Edit content",body)}
+  return card("Edit content",`<div class="ed ed-${ED.what}">${body.replace(/<button class="go" data-edsave[\s\S]*$/,"")}</div>`+body.match(/<button class="go" data-edsave[\s\S]*$/)[0])}
 // Change the latest copy on the server, so someone else's edit is not undone
 async function saveContent(remove){if(ED.busy)return;const d=ED.draft,what=ED.what;
   const stop=m=>{ED.msg=m;ED.busy=false;document.activeElement?.blur();draw()};

@@ -133,3 +133,63 @@ header #who{grid-area:3/1;width:100%;margin-top:8px}header [data-today]{grid-are
 @media(min-width:1024px){header #day{grid-area:1/2;width:160px}}
 header #who{grid-area:3/1/4/3}
 @media(max-width:359px){header h1{font-size:16px}header input#day{width:118px;padding-left:8px;padding-right:2px}#signout{padding:0 9px}header{column-gap:5px}}
+
+/* ---- Refinement: one spacing and size system ---- */
+main{padding-top:12px}
+.card{border-radius:18px;padding:14px;margin-bottom:10px}
+h2{margin-bottom:8px}
+.row{padding:8px 0}label.row{padding:10px 0}
+.card p{margin:8px 0}.card>p:first-of-type:has(>button){margin-top:4px}
+label{margin-bottom:8px}input:not([type=checkbox]){margin-bottom:0}label+button,form>button,form>input+input,form>input+button{margin-top:8px}
+.roles{padding-top:4px;padding-bottom:10px}.roles button,#app .roles button{min-height:40px;padding:6px 14px;font-size:13px}
+details.card{padding:0 14px;margin-bottom:8px}details.card summary{padding:12px 0}details.card[open]{padding-bottom:12px}
+textarea{padding:10px 12px}
+
+/* Short fields side by side */
+.fg,.ed,form[data-eventform],form[data-leaveform],form[data-complaintform],form[data-noteform]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;align-items:end}
+.fg>*,.ed>*,form[data-eventform]>*,form[data-leaveform]>*,form[data-complaintform]>*,form[data-noteform]>*{grid-column:1/-1;min-width:0}
+.fg>label:not(.wide),form[data-eventform]>label:nth-of-type(n+2):nth-of-type(-n+5),form[data-leaveform]>label:nth-of-type(-n+2),form[data-complaintform]>label:nth-of-type(-n+2),form[data-noteform]>label:nth-of-type(-n+2){grid-column:span 1}
+form[data-eventform]>button,form[data-leaveform]>button,form[data-complaintform]>button,form[data-noteform]>button{justify-self:start}
+
+/* Settings: edit content */
+.ed>.f-ed_role,.ed>.f-ed_phase,.ed-menu>.f-ed_s,.ed-menu>.f-ed_p,.ed-menu>.f-ed_a,.ed-menu>.f-ed_t{grid-column:span 1}
+.ed textarea{background:var(--bg)}
+.photo{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.photo img{width:72px;height:72px;aspect-ratio:1;margin:0;border-radius:12px;flex:none}
+.photo label{flex:1 1 190px;min-width:0;margin:0}.photo input{padding-left:8px;padding-right:8px}.photo button{flex:none}
+
+/* Menu: thumbnail beside the details */
+.dish{display:flex;gap:12px;align-items:flex-start;padding:12px}
+.dish>img{width:92px;height:92px;aspect-ratio:1;flex:none;margin:0;border-radius:12px}
+.dish>div{flex:1;min-width:0;line-height:1.4}.dish>div>.row{align-items:baseline;line-height:1.3}
+.dish small{display:inline-block;margin-top:2px}.dish .w{font-size:13px}.dish p.w{margin:4px 0}
+#app[data-page=Menu]>.card>img{max-width:260px;margin:0 auto 10px;aspect-ratio:1}
+#app[data-page=Menu]>.roles{display:grid;grid-template-columns:repeat(3,1fr);padding:10px 0;margin:0}
+.quizgo{margin:0 0 10px}.quizgo button{width:100%}
+
+/* Rota */
+#app[data-page=Rota]>p{margin:0 0 10px}
+.wk .row{padding:6px 0;gap:8px;min-height:38px}.wk .row>small{white-space:nowrap}
+.wk .row.sel{background:#e3e7da;border-radius:10px;padding-left:8px;padding-right:8px;margin:0 -8px}
+.mates{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.mate{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 8px 6px 10px;line-height:1.25;min-width:0}
+.mate>span:first-child{min-width:0;overflow-wrap:anywhere}.mate .pill{width:40px;font-size:11px}
+
+@media(min-width:700px){
+ #app[data-page] #list .dish{padding:12px}
+ .dish>img{width:104px;height:104px}
+ #app[data-page=Menu]>.roles{display:flex}
+ .quizgo button{width:auto}
+ .card .plan{max-height:360px}
+ .ed-check{grid-template-columns:repeat(3,minmax(0,1fr))}.ed-check>.f-ed_what{grid-column:span 1}.ed-check>.f-ed_text{grid-column:1/-1}
+ .hero .games{max-width:480px}}
+
+/* Desktop: name picker, date and sign out on one line */
+@media(min-width:1024px){
+ header{grid-template-columns:minmax(0,1fr) auto auto auto;padding-top:16px}
+ header #who{grid-area:1/1;max-width:300px;margin:0}
+ header [data-today]{grid-area:1/2;margin:0}
+ header #day{grid-area:1/3;width:160px}
+ #signout{grid-area:1/4}
+ header>small{grid-area:2/1/3/5}}
+@media(hover:hover){button:not(:disabled):hover{filter:brightness(.96)}summary:hover{color:var(--acc)}}

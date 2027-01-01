@@ -11,33 +11,41 @@ async function loadPlay(){const o=PL;o.at=Date.now();
 function seeded(text){let h=2166136261;for(const c of text)h=Math.imul(h^c.charCodeAt(0),16777619);
   return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
 const mix=(list,rnd)=>{const a=[...list];for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-function questions(seed){const rnd=seeded(seed),menu=X.M;
+// Questions follow the signed-in person's job on the rota
+const group=()=>({Barista:"b",Hostess:"h",Cashier:"c",Supervisor:"l",Manager:"l"})[me()?.[1]]||"s";
+function questions(seed){const rnd=seeded(seed),menu=X.M,g=group();
+  // Baristas are asked about drinks, cashiers mostly about prices
+  const drinks=menu.filter(m=>m.s=="Drinks"),own=g=="b"&&drinks.length>=5?drinks:menu,priced=menu.filter(m=>/^[\d,]+$/.test(m.p));
   const key=a=>a.split(",").map(x=>x.trim().toLowerCase()).sort().join();
   // Only allergen lines with no "if..." conditions, so there is one clear answer
   const plain=menu.filter(m=>m.a&&!/[;(]/.test(m.a)),pool={
-    allergen:mix(plain,rnd),photo:mix(menu.filter(m=>m.i),rnd),
-    desc:mix(menu.filter(m=>m.d&&!m.n.toLowerCase().split(/\W+/).some(w=>w.length>3&&m.d.toLowerCase().includes(w))),rnd)};
+    allergen:mix(plain.filter(m=>own.includes(m)),rnd),photo:mix(own.filter(m=>m.i),rnd),price:mix(priced,rnd),
+    desc:mix(own.filter(m=>m.d&&!m.n.toLowerCase().split(/\W+/).some(w=>w.length>3&&m.d.toLowerCase().includes(w))),rnd)};
   const names=m=>mix([...new Set(menu.filter(x=>x.s==m.s&&x.n!=m.n).map(x=>x.n))],rnd).concat(mix(menu.map(x=>x.n),rnd));
   const build={
+    price:m=>({ask:`What is the price of <b>${m.n}</b>?`,right:m.p,options:[m.p,...mix([...new Set(priced.map(x=>x.p))].filter(p=>p!=m.p),rnd).slice(0,3)]}),
     allergen:m=>{const wrong=new Map();for(const x of mix(plain,rnd))if(key(x.a)!=key(m.a))wrong.set(key(x.a),x.a);
       return{ask:`Which allergens does the guide list for <b>${m.n}</b>?`,right:m.a,options:[m.a,...[...wrong.values()].slice(0,3)]}},
     photo:m=>({ask:"Name this item",img:m.i,right:m.n,options:[...new Set([m.n,...names(m).filter(n=>n!=m.n)])].slice(0,4)}),
     desc:m=>({ask:`Which item is this? <i>${m.d}</i>`,right:m.n,options:[...new Set([m.n,...names(m).filter(n=>n!=m.n)])].slice(0,4)})};
   const out=[],seen=new Set();
-  for(const type of["allergen","photo","desc","allergen","photo","desc","photo","desc","allergen","photo","desc"]){
+  const order=["allergen","photo","desc","allergen","photo","desc","photo","desc","allergen","photo","desc"];
+  for(const type of g=="c"?["price","photo","price","allergen","price",...order]:order){
     if(out.length==5)break;const m=pool[type].find(x=>!seen.has(x.n));if(!m)continue;
     const q=build[type](m);if(q.options.length<2)continue;seen.add(m.n);q.options=mix(q.options,rnd);q.kind=type;q.about=m;out.push(q)}
   return out}
 
 // Two daily games: the 5-question menu quiz, and three from the bank (scenario, SOP, recipe)
 const GAMES={quiz:{n:5,title:"Menu quiz",rpc:"rpc/submit_challenge"},trio:{n:3,title:"Daily three",rpc:"rpc/submit_trio"}};
-const LABELS={s:"Guest scenario",p:"House standards",r:"Recipe"};
-// Everyone gets the same three on a day, so the team can talk about them
-function trio(day){const n=Math.round((pd(day)-pd("2026-01-01"))/864e5),rnd=seeded(staffEmail(SESSION.name)+day+"trio");
-  return["s","p","r"].map(k=>{const pool=mix(BANK.filter(x=>x.k==k),seeded("maison-bank-"+k));if(!pool.length)return null;
+const LABELS={s:"Guest scenario",p:"House standards",r:"Recipe",j:"Your role"};
+// People with the same job get the same three on a day, so they can talk about them
+function trio(day){const n=Math.round((pd(day)-pd("2026-01-01"))/864e5),rnd=seeded(staffEmail(SESSION.name)+day+"trio"),g=group();
+  const pick=k=>BANK.filter(x=>x.k==k&&(!x.g||x.g.includes(g)));
+  // The third question is about the person's own job, or a recipe
+  return["s","p",pick("j").length?"j":"r"].map(k=>{const pool=mix(pick(k),seeded("maison-bank-"+k+g));if(!pool.length)return null;
     const x=pool[n%pool.length];return{ask:x.q,right:x.o[0],options:mix(x.o,rnd),why:x.w,label:LABELS[k]}}).filter(Boolean)}
 const asks=g=>g=="quiz"?questions(staffEmail(SESSION.name)+today()):trio(today());
-const playKey=g=>"serviceos_play_"+(g=="quiz"?"":"trio_")+staffEmail(SESSION.name);
+const playKey=g=>"serviceos_play_"+(g=="quiz"?"":"trio_")+group()+"_"+staffEmail(SESSION.name);
 function state(g){let s=PL.state[g];if(s&&s.day==today()&&s.who==SESSION.name)return s;
   try{s=JSON.parse(localStorage[playKey(g)])}catch(e){s=null}
   return PL.state[g]=s&&s.day==today()?{...s,who:SESSION.name}:{day:today(),who:SESSION.name,picks:[],seen:0}}
@@ -73,7 +81,7 @@ function hero(){if(!SESSION||S.who!=SESSION.name)return"";if(stale(PL))loadPlay(
   const mine=myScores();
   const btn=g=>{const done=doneToday(g),G=GAMES[g];
     return `<button class="${done?"":"go"}" data-open="${g}">${done?`✓ ${done.correct} of ${G.n}`:`${g=="quiz"?"Menu quiz":"Daily three"} ▸`}</button>`};
-  return `<div class="card hero"><div class="herotop"><h2>Today's challenge</h2><span><b>🔥 ${PL.rows?streak(staffEmail(SESSION.name)):"–"}</b> · <b>${PL.rows?total(mine):"–"}</b> pts</span></div><div class="games">${btn("quiz")}${btn("trio")}</div>${goalBar()}</div>`}
+  return `<div class="card hero"><div class="herotop"><h2>Today's ${me()?.[1]||""} challenge</h2><span><b>🔥 ${PL.rows?streak(staffEmail(SESSION.name)):"–"}</b> · <b>${PL.rows?total(mine):"–"}</b> pts</span></div><div class="games">${btn("quiz")}${btn("trio")}</div>${goalBar()}</div>`}
 
 function questionCard(g){const G=GAMES[g],st=state(g),qs=asks(g),i=st.seen,done=doneToday(g);
   if(done)return card(G.title,`<p class="score">${done.correct} of ${G.n}</p><p>+${done.points} points. Come back tomorrow.</p>`);
